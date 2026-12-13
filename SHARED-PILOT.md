@@ -16,6 +16,31 @@ removes future access. A recipient can still copy anything they already read.
 The note is a snapshot; editing/deleting the private original does not change
 it. Older Drive shares are separate; revoke those in Drive if no longer wanted.
 
+## Start here: test on one Mac
+
+You do not need a hosted server or DNS change for the first inbox test:
+
+1. Use two separate Chrome profiles and two Google accounts you control. Use
+   the exact email address associated with your Resend account as recipient B.
+2. Create a **Web application** Google OAuth client with the exact redirect URI
+   `http://127.0.0.1:8787/oauth/callback`. Keep your existing **Chrome
+   Extension** client for private Drive notes. Put both accounts on the Cloud
+   test-user list and in the service's `BACKWALL_TEST_USERS` setting.
+3. Use the settings below with `BACKWALL_ORIGIN=http://127.0.0.1:8787`,
+   `BACKWALL_MAIL_FROM=Backwall <onboarding@resend.dev>`, and a local private
+   SQLite path. Keep the Resend key and Google web client secret on your Mac.
+   Configure a **separate copy** of the extension with
+   `node scripts/configure-sharing.mjs http://127.0.0.1:8787`.
+4. Load the configured build in both profiles. In each profile, connect Drive
+   and then click **Connect shared notes**. The service cannot deliver an
+   invitation to an account that has not connected sharing yet.
+5. Follow the pilot test below with a throwaway note. The loopback server only
+   works on your Mac. For another device use an HTTPS host and a verified
+   sending domain when addressing anyone other than your Resend account.
+
+[Google's localhost OAuth rules](https://developers.google.com/identity/protocols/oauth2/web-server#uri-validation) ·
+[Resend's test sender rules](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+
 ## Setup
 
 1. Choose an HTTPS origin and a persistent-volume Node 22+ host. The service
