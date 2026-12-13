@@ -23,3 +23,8 @@ li p{margin:0 0 .6rem;white-space:pre-wrap;overflow-wrap:anywhere}#status,#empty
 button.note-link{font-size:.82rem;font-weight:500;line-height:1.2;min-height:24px;min-width:24px;padding:0 .12rem;border:0;border-radius:.15rem;background:none;color:#514128;text-decoration:underline;text-underline-offset:.16em}
 button.note-link.note-delete{color:#7f3b32}
 button.note-link:hover{color:#27241c;text-decoration-thickness:2px}
+#share-dialog{width:calc(100% - 1.5rem);max-width:27rem;padding:1rem;border:1px solid #a59983;border-radius:.65rem;background:#faf7ef;color:inherit}
+#share-dialog::backdrop{background:#27241c70}
+#share-dialog h2{margin-top:0}
+#share-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1bd;border-radius:.35rem;padding:.55rem;max-height:8rem;overflow:auto}
+#share-email,#share-copy-url{width:100%;margin:.3rem 0 .6rem;padding:.45rem;font:inherit}

@@ -21,10 +21,18 @@ export function fakeGoogle(){
     const path=url.pathname, id=path.match(/\/files\/([^/]+)$/)?.[1];
     if(method==='POST' && path.startsWith('/upload')){
       const lines=body.split('\r\n');
-      const meta=JSON.parse(lines[3]), text=lines[7];
+      const meta=JSON.parse(lines[3]), text=lines.slice(7,-2).join('\r\n');
       return respond(view(add(meta,t,text)));
     }
-    if(method==='POST') return respond(view(add(JSON.parse(body),t)));
+    if(method==='POST'&&!path.endsWith('/permissions')) return respond(view(add(JSON.parse(body),t)));
+    const fileToShare=path.match(/\/files\/([^/]+)\/permissions$/)?.[1];
+    if(method==='POST'&&fileToShare){
+      const f=files.find(x=>x.id===fileToShare&&x.owner===t);
+      if(!f)return respond({},404);
+      f.permission=JSON.parse(body);
+      f.shared=true;
+      return respond({id:'permission_1',type:f.permission.type,role:f.permission.role});
+    }
     if(id){
       const f=files.find(x=>x.id===id&&x.owner===t);
       if(!f)return respond({},404);

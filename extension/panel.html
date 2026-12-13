@@ -33,6 +33,26 @@
 <p id="note-status" role="status" aria-live="polite" aria-atomic="true"></p>
 <p id="empty">No notes yet.</p>
 <ul id="notes"></ul>
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <form id="share-form">
+    <h2 id="share-title">Share a copy</h2>
+    <p>Share this note and its page address with one Google account. Your original stays private. Changes to it won’t update the shared copy.</p>
+    <p id="share-preview"></p>
+    <label for="share-email">Recipient’s Google email</label>
+    <input id="share-email" type="email" maxlength="254" required>
+    <div class="actions">
+      <button id="share-submit" type="submit">Share read-only copy</button>
+      <button id="share-close" type="button" class="secondary">Cancel</button>
+    </div>
+    <p id="share-status" role="status" aria-live="polite"></p>
+    <div id="share-result" hidden>
+      <label for="share-copy-url">Link to send</label>
+      <input id="share-copy-url" type="url" readonly>
+      <a id="share-link" target="_blank" rel="noopener noreferrer">Open shared copy in Drive</a>
+      <p>Send the link yourself. To revoke access, open the copy in Drive and remove the recipient under Share.</p>
+    </div>
+  </form>
+</dialog>
 </section>
 </main>
 <script src="panel.mjs" type="module"></script>

@@ -28,3 +28,13 @@ origin + path; query strings and fragments are not saved. There is no
 sharing, public wall, paint, or background browsing in this build. Live
 Google consent and cross-profile sync still require your configured client
 and a real test account.
+
+## Sharing beta
+
+Share creates a separate read-only snapshot in your Google Drive containing the
+selected note and its page address (origin and path only). It never shares the
+private note file or folder. Copy the Drive link and send it yourself; the app
+does not send email. The recipient opens it in Drive using the exact Google
+account you selected. Revoke access using Drive's Share menu for the copy.
+Edits or deletion of the original note do not change the shared snapshot.
+In-page reception is not included in this beta.

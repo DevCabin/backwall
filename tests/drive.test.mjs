@@ -49,3 +49,25 @@ test('does not report a deletion until the updated note file can be read back',a
   assert.deepEqual(confirmed.notes,[]);
   assert.deepEqual(await normal.list(key),confirmed);
 });
+test('shares only a selected snapshot with one named reader and sends no email',async()=>{
+  const cloud=fakeGoogle(),d=createDriveStore('a',cloud.request);
+  const first=await d.save(key,{op:'create',text:'do not share this'},'empty');
+  const second=await d.save(key,{op:'create',text:'only this note'},first.revision);
+  const id=second.notes[0].id, page='https://example.test/alpha';
+  await assert.rejects(d.share(key,page,id,'x@example.test,y@example.test',second.revision),/one Google/);
+  await assert.rejects(d.share(key,page,id,'b@example.test',first.revision),/changed/);
+  assert.equal(cloud.files.length,2);
+  const shared=await d.share(key,page,id,'b@example.test',second.revision);
+  const snapshot=cloud.files[2];
+  assert.equal(shared.shareUrl,'https://drive.google.com/file/d/'+snapshot.id+'/view');
+  assert.equal(snapshot.parents,undefined);
+  assert.match(snapshot.content,/only this note/);
+  assert.match(snapshot.content,/https:\/\/example.test\/alpha/);
+  assert.doesNotMatch(snapshot.content,/do not share this/);
+  assert.deepEqual(snapshot.permission,{type:'user',role:'reader',emailAddress:'b@example.test'});
+  const calls=cloud.calls.filter(req=>req.method==='POST'&&req.url.includes('/permissions?'));
+  assert.equal(calls.length,1);
+  assert.equal(new URL(calls[0].url).searchParams.get('sendNotificationEmail'),'false');
+  assert.ok(cloud.files.slice(0,2).every(x=>!x.shared&&!x.permission));
+  assert.deepEqual(await d.list(key),second);
+});

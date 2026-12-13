@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 const status=$('status'), noteStatus=$('note-status'), editor=$('editor'), saved=$('saved'), note=$('note'), list=$('notes');
+let sharing=null;
+const shareDialog=$('share-dialog');
 let session, context, account, driveRevision, generation=0, busy=false, editing=null;
 
 function resetEditor() {
@@ -20,7 +22,9 @@ function paint(notes) {
     });
     const remove=document.createElement('button');remove.className='note-link note-delete';remove.type='button';remove.textContent='Delete';
     remove.addEventListener('click',()=>doAction('delete',n.id));
-    actions.append(edit,remove);list.append(row);
+    const share=document.createElement('button');share.className='note-link';share.type='button';share.textContent='Share';
+    share.addEventListener('click',()=>{if(!busy)openShare(n);});
+    actions.append(edit,remove,share);list.append(row);
   }
 }
 function deleteStatus(text='',error=false) {
@@ -32,6 +36,8 @@ function controls(disabled) {
 }
 function refresh(next) {
   generation++;
+  if(shareDialog.open)shareDialog.close();
+  sharing=null;
   context=next;driveRevision=undefined;busy=false;controls(false);
   editor.hidden=saved.hidden=true;
   list.replaceChildren();resetEditor();deleteStatus();
@@ -65,6 +71,54 @@ async function doAction(op,id,text) {
     if(stamp===generation){busy=false;controls(false);}
   }
 }
+function openShare(n){
+  sharing=n.id;
+  $('share-preview').textContent=n.text;
+  $('share-email').value='';
+  $('share-status').textContent='';
+  $('share-result').hidden=true;
+  $('share-link').removeAttribute('href');
+  $('share-close').textContent='Cancel';
+  $('share-submit').hidden=false;
+  $('share-email').disabled=false;
+  $('share-submit').disabled=false;
+  $('share-close').disabled=false;
+  shareDialog.showModal();
+  $('share-email').focus();
+}
+$('share-close').addEventListener('click',()=>shareDialog.close());
+shareDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+$('share-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!sharing||!context?.token||!account||busy)return;
+  const stamp=generation,email=$('share-email').value;
+  busy=true;controls(true);
+  const input=$('share-email'),submit=$('share-submit'),close=$('share-close');
+  input.disabled=submit.disabled=close.disabled=true;
+  $('share-status').textContent='Creating a read-only copy…';
+  let success=false;
+  try{
+    const r=await chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,
+      token:context.token,op:'share',id:sharing,email,revision:driveRevision,accountEpoch:account.epochId});
+    if(stamp!==generation)return;
+    if(!r?.ok)throw new Error(r?.error||'Drive did not confirm sharing.');
+    if(!/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/view$/.test(r.shareUrl??''))throw new Error('Drive link could not be confirmed.');
+    $('share-link').href=r.shareUrl;
+    $('share-copy-url').value=r.shareUrl;
+    $('share-result').hidden=false;
+    $('share-status').textContent='Read-only copy shared with '+email+'.';
+    close.textContent='Done';
+    submit.hidden=true;
+    success=true;
+  }catch(error){
+    if(stamp===generation)$('share-status').textContent=error.message;
+  }finally{
+    if(stamp===generation){
+      busy=false;controls(false);input.disabled=success;submit.disabled=success;close.disabled=false;
+      if(success){$('share-copy-url').focus();$('share-copy-url').select();}
+    }
+  }
+});
 editor.addEventListener('submit',event=>{
   event.preventDefault();
   doAction(editing?'update':'create',editing,note.value);

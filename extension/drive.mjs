@@ -4,6 +4,7 @@ const DRIVE='https://www.googleapis.com';
 const FILES='/drive/v3/files';
 const UPLOAD='/upload/drive/v3/files';
 const FOLDER='application/vnd.google-apps.folder';
+const TEXT_TYPE='text/plain';
 const JSON_TYPE='application/json';
 const FIELDS='id,version,ownedByMe,shared,trashed,mimeType,parents,size';
 const MAX_BYTES=1024*1024;
@@ -107,8 +108,40 @@ export function createDriveStore(token,request=fetch){
       {method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
     return privateFile(await res.json(),JSON_TYPE,parent);
   }
+  async function createShareFile(page,text){
+    const boundary='backwall_'+crypto.randomUUID();
+    const metadata={name:'Backwall shared note.txt',mimeType:TEXT_TYPE,
+      appProperties:{backwall_shared:'snapshot-v1'}};
+    const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+
+      JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n'+
+      'Backwall shared note\n\nPage: '+page+'\n\n'+text+'\r\n--'+boundary+'--\r\n';
+    const result=await call(UPLOAD+'?uploadType=multipart&fields='+encodeURIComponent(FIELDS),
+      {method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+    return privateFile(await result.json(),TEXT_TYPE);
+  }
   function revision(file){return file ? file.id+':'+file.version : 'empty';}
   return {
+    async share(pageKey,page,id,email,expected,guard=async()=>{}){
+      const recipient=typeof email==='string'?email.trim():'';
+      if(recipient.length>254||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipient))
+        throw new Error('Enter one Google account email address.');
+      const {notes,revision:current}=await this.list(pageKey);
+      if(expected!==current)throw new Error('This note changed. Reopen Backwall before sharing.');
+      const selected=notes.find(note=>note.id===id);
+      if(!selected)throw new Error('That note is no longer on this page.');
+      await guard();
+      const copy=await createShareFile(page,selected.text);
+      const shareUrl='https://drive.google.com/file/d/'+safeId(copy.id)+'/view';
+      try{
+        await guard();
+        const result=await (await call(FILES+'/'+safeId(copy.id)+'/permissions?sendNotificationEmail=false&fields=id,type,role',
+          {method:'POST',...json({type:'user',role:'reader',emailAddress:recipient})})).json();
+        if(result.type!=='user'||result.role!=='reader')throw new Error('Unexpected Drive permission response.');
+      }catch{
+        throw new Error('Drive did not confirm sharing. Check the new Backwall shared note in Drive before retrying.');
+      }
+      return {shareUrl};
+    },
     async list(pageKey){
       const f=await folder(false), file=f?await findPage(f.id,pageKey):null;
       const record=file?await readBody(file,f.id,pageKey):undefined;
