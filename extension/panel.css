@@ -15,3 +15,8 @@ li{background:#fff1bd;border:1px solid #d4bc77;border-radius:.45rem .45rem .75re
 li p{margin:0 0 .6rem;white-space:pre-wrap;overflow-wrap:anywhere}#status,#empty{color:#655c4c}
 
 .account-actions{margin:.55rem 0}.fine{font-size:.85rem;color:#655c4c}
+
+.note-actions{gap:.65rem}
+button.note-link{font-size:.82rem;font-weight:500;line-height:1.2;min-height:24px;min-width:24px;padding:0 .12rem;border:0;border-radius:.15rem;background:none;color:#514128;text-decoration:underline;text-underline-offset:.16em}
+button.note-link.note-delete{color:#7f3b32}
+button.note-link:hover{color:#27241c;text-decoration-thickness:2px}

@@ -10,15 +10,15 @@ function paint(notes) {
   list.replaceChildren(); $('empty').hidden=notes.length>0;
   for(const n of notes){
     const row=document.createElement('li'), text=document.createElement('p');
-    const actions=document.createElement('div');actions.className='actions';
+    const actions=document.createElement('div');actions.className='actions note-actions';
     text.textContent=n.text;row.append(text,actions);
-    const edit=document.createElement('button');edit.className='secondary';edit.type='button';edit.textContent='Edit';
+    const edit=document.createElement('button');edit.className='note-link';edit.type='button';edit.textContent='Edit';
     edit.addEventListener('click',()=>{
       if(busy)return;
       editing=n.id;note.value=n.text;$('cancel').hidden=false;
       $('editor-label').textContent='Edit sticky note';$('save').textContent='Save changes';note.focus();
     });
-    const remove=document.createElement('button');remove.className='secondary';remove.type='button';remove.textContent='Delete';
+    const remove=document.createElement('button');remove.className='note-link note-delete';remove.type='button';remove.textContent='Delete';
     remove.addEventListener('click',()=>doAction('delete',n.id));
     actions.append(edit,remove);list.append(row);
   }
