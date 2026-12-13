@@ -36,24 +36,25 @@
 <dialog id="share-dialog" aria-labelledby="share-title">
   <form id="share-form">
     <h2 id="share-title">Share a copy</h2>
-    <p>Share this note and its page address with one Google account. Your original stays private. Changes to it won’t update the shared copy.</p>
+    <p>Share this note and its page address with one Google account. They’ll get a notice with the page address, not the note. Your original stays private.</p>
     <p id="share-preview"></p>
     <label for="share-email">Recipient’s Google email</label>
     <input id="share-email" type="email" maxlength="254" required>
-    <label class="share-notify"><input id="share-notify" type="checkbox" checked> Email the recipient a Google Drive invitation</label>
     <div class="actions">
       <button id="share-submit" type="submit">Share and email</button>
       <button id="share-close" type="button" class="secondary">Cancel</button>
     </div>
     <p id="share-status" role="status" aria-live="polite"></p>
-    <div id="share-result" hidden>
-      <label for="share-copy-url">Link to send</label>
-      <input id="share-copy-url" type="url" readonly>
-      <a id="share-link" target="_blank" rel="noopener noreferrer">Open shared copy in Drive</a>
-      <p>You can also copy the link. To revoke access, open the copy in Drive and remove the recipient under Share.</p>
-    </div>
   </form>
 </dialog>
+</section>
+<section id="shared-section" hidden aria-labelledby="shared-heading">
+<h2 id="shared-heading">Shared with you</h2>
+<button type="button" id="shared-connect" hidden>Connect shared notes</button>
+<p id="shared-status" role="status" aria-live="polite"></p>
+<ul id="shared-items"></ul>
+<h2 id="sent-heading" hidden>Shared by you</h2>
+<ul id="sent-items"></ul>
 </section>
 </main>
 <script src="panel.mjs" type="module"></script>

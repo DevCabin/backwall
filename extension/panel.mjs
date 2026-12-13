@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const status=$('status'), noteStatus=$('note-status'), editor=$('editor'), saved=$('saved'), note=$('note'), list=$('notes');
-let sharing=null;
+let sharing=null, sharedReady=false;
 const shareDialog=$('share-dialog');
 let session, context, account, driveRevision, generation=0, busy=false, editing=null;
 
@@ -22,7 +22,7 @@ function paint(notes) {
     });
     const remove=document.createElement('button');remove.className='note-link note-delete';remove.type='button';remove.textContent='Delete';
     remove.addEventListener('click',()=>doAction('delete',n.id));
-    const share=document.createElement('button');share.className='note-link';share.type='button';share.textContent='Share';
+    const share=document.createElement('button');share.className='note-link';share.type='button';share.textContent='Share';share.hidden=!sharedReady;share.classList.add('shared-control');
     share.addEventListener('click',()=>{if(!busy)openShare(n);});
     actions.append(edit,remove,share);list.append(row);
   }
@@ -37,7 +37,9 @@ function controls(disabled) {
 function refresh(next) {
   generation++;
   if(shareDialog.open)shareDialog.close();
-  sharing=null;
+  sharing=null;sharedReady=false;
+  $('shared-section').hidden=true;
+  $('shared-items').replaceChildren();$('sent-items').replaceChildren();
   context=next;driveRevision=undefined;busy=false;controls(false);
   editor.hidden=saved.hidden=true;
   list.replaceChildren();resetEditor();deleteStatus();
@@ -46,6 +48,7 @@ function refresh(next) {
   if(!context){status.textContent='Click Backwall on the current page to see its notes.';return;}
   if(!context.identity){status.textContent='Backwall works on ordinary web pages.';return;}
   doAction('list');
+  refreshShared();
 }
 async function doAction(op,id,text) {
   if(!context?.token || !account || busy) return;
@@ -76,56 +79,92 @@ function openShare(n){
   $('share-preview').textContent=n.text;
   $('share-email').value='';
   $('share-status').textContent='';
-  $('share-result').hidden=true;
-  $('share-link').removeAttribute('href');
   $('share-close').textContent='Cancel';
   $('share-submit').hidden=false;
-  $('share-notify').checked=true;
-  $('share-notify').disabled=false;
-  updateShareLabel();
   $('share-email').disabled=false;
   $('share-submit').disabled=false;
   $('share-close').disabled=false;
   shareDialog.showModal();
   $('share-email').focus();
 }
-function updateShareLabel(){
-  $('share-submit').textContent=$('share-notify').checked?'Share and email':'Share without email';
-}
-$('share-notify').addEventListener('change',updateShareLabel);
 $('share-close').addEventListener('click',()=>shareDialog.close());
 shareDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
 $('share-form').addEventListener('submit',async event=>{
   event.preventDefault();
   if(!sharing||!context?.token||!account||busy)return;
-  const stamp=generation,email=$('share-email').value,notify=$('share-notify').checked;
+  const stamp=generation,email=$('share-email').value;
   busy=true;controls(true);
   const input=$('share-email'),submit=$('share-submit'),close=$('share-close');
-  input.disabled=submit.disabled=close.disabled=$('share-notify').disabled=true;
+  input.disabled=submit.disabled=close.disabled=true;
   $('share-status').textContent='Creating a read-only copy…';
   let success=false;
   try{
     const r=await chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,
-      token:context.token,op:'share',id:sharing,email,notify,revision:driveRevision,accountEpoch:account.epochId});
+      token:context.token,op:'share',id:sharing,email,revision:driveRevision,accountEpoch:account.epochId});
     if(stamp!==generation)return;
     if(!r?.ok)throw new Error(r?.error||'Drive did not confirm sharing.');
-    if(!/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/view$/.test(r.shareUrl??''))throw new Error('Drive link could not be confirmed.');
-    $('share-link').href=r.shareUrl;
-    $('share-copy-url').value=r.shareUrl;
-    $('share-result').hidden=false;
-    $('share-status').textContent='Read-only copy shared with '+email+'.'+
-      (r.notificationRequested?' Google Drive was asked to email the invitation.':' No email was requested.');
-    close.textContent='Done';
-    submit.hidden=true;
+    $('share-status').textContent=r.notificationAccepted
+      ? 'Shared. Backwall’s mail provider accepted the notice.'
+      : 'Shared, but email delivery was not confirmed. You can tell the recipient to open Backwall on this page.';
+    close.textContent='Done';submit.hidden=true;
+    refreshShared();
     success=true;
   }catch(error){
     if(stamp===generation)$('share-status').textContent=error.message;
   }finally{
     if(stamp===generation){
-      busy=false;controls(false);input.disabled=success;submit.disabled=success;$('share-notify').disabled=success;close.disabled=false;
-      if(success){$('share-copy-url').focus();$('share-copy-url').select();}
+      busy=false;controls(false);input.disabled=success;submit.disabled=success;close.disabled=false;
+      if(success)close.focus();
     }
   }
+});
+function sharedMessage(op,extra={}){
+  return chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,token:context?.token,
+    accountEpoch:account?.epochId,op,...extra});
+}
+async function refreshShared(){
+  if(!context?.token||!account)return;
+  const stamp=generation;
+  try{
+    const r=await sharedMessage('shared-list');
+    if(stamp!==generation||!r?.ok||!r.configured)return;
+    $('shared-section').hidden=false;
+    $('shared-connect').hidden=r.connected;
+    sharedReady=r.connected;
+    for(const btn of list.querySelectorAll('.shared-control'))btn.hidden=!sharedReady;
+    const incoming=$('shared-items'),outgoing=$('sent-items');
+    incoming.replaceChildren();outgoing.replaceChildren();
+    const status=$('shared-status');
+    status.textContent=!r.connected?'Connect with your Google account to exchange notes.':
+      r.incoming?.length?'':'No shared notes on this page.';
+    $('sent-heading').hidden=!r.outgoing?.length;
+    for(const [rows,box,own] of [[r.incoming,incoming,false],[r.outgoing,outgoing,true]]){
+      for(const n of rows??[]){
+        const item=document.createElement('li'),text=document.createElement('p'),person=document.createElement('p');
+        text.textContent=n.text;person.textContent=(own?'To: '+n.recipient:'From: '+n.sender);
+        person.className='fine';item.append(text,person);
+        if(own){
+          const revoke=document.createElement('button');revoke.type='button';revoke.className='note-link';revoke.textContent='Revoke access';
+          revoke.addEventListener('click',async()=>{
+            revoke.disabled=true;
+            try{const result=await sharedMessage('shared-revoke',{id:n.id});if(stamp!==generation)return;
+              if(!result?.ok)throw Error(result?.error??'Could not revoke access.');
+              await refreshShared();
+            }catch(error){if(stamp===generation)status.textContent=error.message;}
+            finally{revoke.disabled=false;}
+          });
+          item.append(revoke);
+        }
+        box.append(item);
+      }
+    }
+  }catch{}
+}
+$('shared-connect').addEventListener('click',async()=>{
+  const stamp=generation,button=$('shared-connect');button.disabled=true;
+  try{const r=await sharedMessage('shared-connect');if(!r?.ok)throw Error(r?.error??'Could not connect sharing.');await refreshShared();}
+  catch(error){if(stamp===generation)$('shared-status').textContent=error.message;}
+  finally{button.disabled=false;}
 });
 editor.addEventListener('submit',event=>{
   event.preventDefault();

@@ -29,13 +29,8 @@ sharing, public wall, paint, or background browsing in this build. Live
 Google consent and cross-profile sync still require your configured client
 and a real test account.
 
-## Sharing beta
+## Notice-only sharing pilot
 
-Share creates a separate read-only snapshot in your Google Drive containing the
-selected note and its page address (origin and path only). It never shares the
-private note file or folder. By default Share and email asks Google Drive to email the recipient an
-invitation. Uncheck the email option to share without a notification; the
-link remains available either way. The recipient opens it in Drive using the exact Google
-account you selected. Revoke access using Drive's Share menu for the copy.
-Edits or deletion of the original note do not change the shared snapshot.
-In-page reception is not included in this beta.
+See [SHARED-PILOT.md](SHARED-PILOT.md) for the optional sharing service. It
+emails a page notice without including the note. The intended Google account
+sees the read-only copy on that page in Backwall. Private notes stay in Drive.
