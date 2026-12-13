@@ -129,6 +129,13 @@ export function createDriveStore(token,request=fetch){
         await guard();
         const res=await call(UPLOAD+'/'+safeId(file.id)+'?uploadType=media&fields='+encodeURIComponent(FIELDS),
           {method:'PATCH',...json(record)});
+        if(action.op==='delete'){
+          // Read the final persisted record, not just the array we intended to write.
+          const actual=await meta(file.id,JSON_TYPE,f.id);
+          const verified=readNotes(await readBody(actual,f.id,pageKey));
+          if(verified.some(n=>n.id===action.id))throw new Error('Drive still shows this note. Reopen the panel before retrying.');
+          return {notes:verified,revision:revision(actual)};
+        }
         saved=privateFile(await res.json(),JSON_TYPE,f.id);
       }else{
         if(await findPage(f.id,pageKey))throw new Error('These notes changed in Drive. Reopen the panel before saving.');

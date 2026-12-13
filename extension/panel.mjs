@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const status=$('status'), editor=$('editor'), saved=$('saved'), note=$('note'), list=$('notes');
+const status=$('status'), noteStatus=$('note-status'), editor=$('editor'), saved=$('saved'), note=$('note'), list=$('notes');
 let session, context, account, driveRevision, generation=0, busy=false, editing=null;
 
 function resetEditor() {
@@ -23,15 +23,18 @@ function paint(notes) {
     actions.append(edit,remove);list.append(row);
   }
 }
+function deleteStatus(text='',error=false) {
+  noteStatus.textContent=text;noteStatus.dataset.error=String(error);
+}
 function controls(disabled) {
-  for(const button of editor.querySelectorAll('button')) button.disabled=disabled;
+  for(const button of document.querySelectorAll('#editor button, #notes button')) button.disabled=disabled;
   note.disabled=disabled;
 }
 function refresh(next) {
   generation++;
   context=next;driveRevision=undefined;busy=false;controls(false);
   editor.hidden=saved.hidden=true;
-  list.replaceChildren();resetEditor();
+  list.replaceChildren();resetEditor();deleteStatus();
   $('page').textContent=context?.identity ?? '';
   if(!account){status.textContent='Connect Google to open your private notes.';return;}
   if(!context){status.textContent='Click Backwall on the current page to see its notes.';return;}
@@ -42,7 +45,8 @@ async function doAction(op,id,text) {
   if(!context?.token || !account || busy) return;
   const stamp=generation, token=context.token;
   busy=true;controls(true);
-  status.textContent=op==='list'?'Opening notes…':'Saving…';
+  deleteStatus(op==='delete'?'Deleting from Google Drive…':'');
+  if(op!=='delete')status.textContent=op==='list'?'Opening notes…':'Saving…';
   try{
     const r=await chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,token,op,id,text,revision:driveRevision,accountEpoch:account.epochId});
     if(stamp!==generation)return;
@@ -50,9 +54,13 @@ async function doAction(op,id,text) {
     driveRevision=r.revision;paint(r.notes);
     editor.hidden=saved.hidden=false;
     if(op!=='list')resetEditor();
-    status.textContent=op==='list'?'Notes are private to this Google account.':op==='delete'?'Note deleted.':'Note saved.';
+    if(op==='delete'){deleteStatus('Note deleted from Google Drive.');noteStatus.scrollIntoView({block:'nearest'});}
+    else status.textContent=op==='list'?'Notes are private to this Google account.':'Note saved.';
   }catch(err){
-    if(stamp===generation)status.textContent=err.message;
+    if(stamp===generation){
+      if(op==='delete'){deleteStatus('Could not confirm deletion: '+err.message,true);noteStatus.scrollIntoView({block:'nearest'});}
+      else status.textContent=err.message;
+    }
   }finally{
     if(stamp===generation){busy=false;controls(false);}
   }

@@ -35,3 +35,17 @@ test('refuses shared files or folders and honors the write guard',async()=>{
   await assert.rejects(drive.list(key),/unshared/);
   await assert.rejects(drive.save(other,{op:'create',text:'new'},'empty'),/unshared/);
 });
+test('does not report a deletion until the updated note file can be read back',async()=>{
+  const cloud=fakeGoogle();
+  const normal=createDriveStore('a',cloud.request);
+  const n=await normal.save(key,{op:'create',text:'keep me if the write did not land'},'empty');
+  const testDrive=createDriveStore('a',(url,options)=>{
+    if(options.method==='PATCH')return new Response('{}',{status:200});
+    return cloud.request(url,options);
+  });
+  await assert.rejects(testDrive.save(key,{op:'delete',id:n.notes[0].id},n.revision),/still shows this note/);
+  assert.equal((await normal.list(key)).notes.length,1);
+  const confirmed=await normal.save(key,{op:'delete',id:n.notes[0].id},n.revision);
+  assert.deepEqual(confirmed.notes,[]);
+  assert.deepEqual(await normal.list(key),confirmed);
+});

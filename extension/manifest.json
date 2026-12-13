@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Backwall",
   "description": "Private sticky notes tied to the current page and your Google Drive.",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
