@@ -13,3 +13,5 @@ button.secondary{background:transparent;color:#392d1c;border-color:#9c8d72}butto
 .actions{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}ul{padding:0;list-style:none;margin:0}
 li{background:#fff1bd;border:1px solid #d4bc77;border-radius:.45rem .45rem .75rem .45rem;padding:.75rem;margin:.55rem 0}
 li p{margin:0 0 .6rem;white-space:pre-wrap;overflow-wrap:anywhere}#status,#empty{color:#655c4c}
+
+.account-actions{margin:.55rem 0}.fine{font-size:.85rem;color:#655c4c}

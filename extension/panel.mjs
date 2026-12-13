@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);
 const status=$('status'), editor=$('editor'), saved=$('saved'), note=$('note'), list=$('notes');
-let session, context, generation=0, busy=false, editing=null;
+let session, context, account, driveRevision, generation=0, busy=false, editing=null;
 
 function resetEditor() {
   editing=null;note.value='';$('cancel').hidden=true;
@@ -29,27 +29,28 @@ function controls(disabled) {
 }
 function refresh(next) {
   generation++;
-  context=next;busy=false;controls(false);
+  context=next;driveRevision=undefined;busy=false;controls(false);
   editor.hidden=saved.hidden=true;
   list.replaceChildren();resetEditor();
   $('page').textContent=context?.identity ?? '';
+  if(!account){status.textContent='Connect Google to open your private notes.';return;}
   if(!context){status.textContent='Click Backwall on the current page to see its notes.';return;}
   if(!context.identity){status.textContent='Backwall works on ordinary web pages.';return;}
   doAction('list');
 }
 async function doAction(op,id,text) {
-  if(!context?.token || busy) return;
+  if(!context?.token || !account || busy) return;
   const stamp=generation, token=context.token;
   busy=true;controls(true);
   status.textContent=op==='list'?'Opening notes…':'Saving…';
   try{
-    const r=await chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,token,op,id,text});
+    const r=await chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,token,op,id,text,revision:driveRevision,accountEpoch:account.epochId});
     if(stamp!==generation)return;
     if(!r?.ok)throw new Error(r?.error || 'Could not read the local note store.');
-    paint(r.notes);
+    driveRevision=r.revision;paint(r.notes);
     editor.hidden=saved.hidden=false;
     if(op!=='list')resetEditor();
-    status.textContent=op==='list'?'Notes saved on this browser only.':op==='delete'?'Note deleted.':'Note saved.';
+    status.textContent=op==='list'?'Notes are private to this Google account.':op==='delete'?'Note deleted.':'Note saved.';
   }catch(err){
     if(stamp===generation)status.textContent=err.message;
   }finally{
@@ -62,14 +63,41 @@ editor.addEventListener('submit',event=>{
 });
 $('cancel').addEventListener('click',resetEditor);
 
+function showAccount(value){
+  account=value;
+  $('account').textContent=value?'Connected · '+value.email:'Google not connected';
+  $('connect').hidden=Boolean(value);
+  $('disconnect').hidden=!value;
+  refresh(context);
+}
+$('connect').addEventListener('click',async()=>{
+  const button=$('connect');
+  button.disabled=true;status.textContent='Connecting to Google…';
+  try{
+    const r=await chrome.runtime.sendMessage({type:'backwall:notes',op:'connect'});
+    if(!r?.ok)throw new Error(r?.error||'Could not connect to Google.');
+  }catch(err){if(!account)status.textContent=err.message;}
+  finally{button.disabled=false;}
+});
+$('disconnect').addEventListener('click',async()=>{
+  showAccount(undefined);
+  try{
+    const r=await chrome.runtime.sendMessage({type:'backwall:notes',op:'disconnect'});
+    if(!r?.ok)throw new Error(r?.error||'Could not fully disconnect.');
+  }catch(err){status.textContent=err.message;}
+});
 async function boot(){
   session=(await chrome.windows.getCurrent()).id;
-  const key='backwall:tab:'+session;
-  let revision=0;
+  const key='backwall:tab:'+session, accountKey='backwall:google';
+  let pageVersion=0, accountVersion=0;
   chrome.storage.onChanged.addListener((changes,area)=>{
-    if(area==='session' && key in changes){revision++;refresh(changes[key].newValue);}
+    if(area!=='session')return;
+    if(key in changes){pageVersion++;refresh(changes[key].newValue);}
+    if(accountKey in changes){accountVersion++;showAccount(changes[accountKey].newValue);}
   });
-  const snapshot=await chrome.storage.session.get(key);
-  if(!revision)refresh(snapshot[key]);
+  const snapshot=await chrome.storage.session.get([key,accountKey]);
+  if(!pageVersion)context=snapshot[key];
+  if(!accountVersion)showAccount(snapshot[accountKey]);
+  else if(!pageVersion)refresh(context);
 }
 boot().catch(()=>{status.textContent='Click the Backwall toolbar icon to reopen this panel.';});

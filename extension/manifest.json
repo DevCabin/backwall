@@ -1,12 +1,37 @@
 {
   "manifest_version": 3,
   "name": "Backwall",
-  "description": "Private sticky notes for the current page. Local development build.",
-  "version": "0.0.1",
+  "description": "Private sticky notes tied to the current page and your Google Drive.",
+  "version": "0.0.2",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "sidePanel", "storage"],
-  "background": { "service_worker": "worker.mjs", "type": "module" },
-  "action": { "default_title": "Open Backwall" },
-  "side_panel": { "default_path": "panel.html" },
-  "incognito": "not_allowed"
+  "permissions": [
+    "activeTab",
+    "sidePanel",
+    "storage",
+    "identity"
+  ],
+  "background": {
+    "service_worker": "worker.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Open Backwall"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "incognito": "not_allowed",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxJg/jbDiSBxLsRPEAO5us8WQP7S6p2w8nUOI3CDnyjnPs6XJGwafVbpqf02Q5hMu+31plTv0kMF6kKgVE7ac1P9TDzIB1tjo3BAfISgZgqN9vgpvGzZzj5KiiuJzn+JKjmtZDvjNTrCUIjUPGv6wopMxBSFzkYxeabQOIfgtj30+2Vx/yvL30oW/hmszKHhowcjYSGc04yVrH6nDsgoJ3NtfADpUFA1KOV09rRMB2w/pLPl75WGM/UyTkfH3wI24vN68uLnb+mHvkKEHFLT9VRCYbTuUESuzQCk+0C+UfCUr+pzNi8pf0ITVTlZCPo2nS/ba1D16DPyIh46tKrEQOQIDAQAB",
+  "host_permissions": [
+    "https://www.googleapis.com/*",
+    "https://openidconnect.googleapis.com/*"
+  ],
+  "oauth2": {
+    "client_id": "CONFIGURE_ME.apps.googleusercontent.com",
+    "scopes": [
+      "openid",
+      "email",
+      "https://www.googleapis.com/auth/drive.file"
+    ]
+  }
 }

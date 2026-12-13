@@ -11,7 +11,12 @@
 <header>
 <p class="kicker">PRIVATE STICKY NOTES</p>
 <h1>Backwall</h1>
-<p class="badge">Local test · Google sync not connected</p>
+<p class="badge" id="account">Google not connected</p>
+<div class="actions account-actions">
+  <button id="connect" type="button">Connect Google</button>
+  <button id="disconnect" type="button" class="secondary" hidden>Disconnect</button>
+</div>
+<p class="fine">Notes are saved to your private Backwall folder in Google Drive.</p>
 <p id="page" class="page"></p>
 </header>
 <p id="status" role="status" aria-live="polite">Click Backwall on a webpage to begin.</p>

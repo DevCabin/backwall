@@ -1,33 +1,30 @@
 # Backwall
 
-Private sticky notes for the webpages you visit.
+Private sticky notes for the webpages you visit, stored in your Google Drive.
+See [PLAN.md](PLAN.md) for scope and [GOOGLE-SETUP.md](GOOGLE-SETUP.md) to
+configure the OAuth test client. The repository ships no credentials and
+does not migrate notes from the previous local prototype.
 
-This first development build saves notes **only in the current Chrome
-profile**. Google sign-in, Drive sync and sharing are not connected. It
-does not send note text, page addresses or telemetry anywhere.
+## Try the Google-enabled development build
 
-## Try the local milestone
+1. Configure the Google test client in [GOOGLE-SETUP.md](GOOGLE-SETUP.md).
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select this repository's `extension` folder.
+4. Visit an ordinary HTTP(S) page, click **Backwall**, then choose
+   **Connect Google**. Add a note and click **Save note**.
+5. Reopen Backwall on the same page. A connected profile with the same
+   Google account should load your note from Drive.
 
-1. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select this repository’s `extension` folder.
-3. Visit a normal HTTP(S) webpage, then click **Backwall** in the Extensions
-   menu or pin it to the toolbar. Add a note and click **Save note**.
-4. Close the panel. Reopen Backwall on the same page and confirm the note
-   returns. Visit a different path and confirm you see a different set.
-   **Edit** and **Delete** change only the local notes on the active page.
-
-No build step or npm packages. Run the tests with Node.js 22 or newer:
+No npm packages or build step. Run the tests with Node.js 22 or newer:
 
 ```sh
 node --test tests/*.test.mjs
 ```
 
-Backwall uses the extension’s side panel rather than inserting private text
-into the webpage. Page identity is origin + path, deliberately ignoring the
-query string and fragment. Click the toolbar icon again after switching
-pages. Internal browser pages are not supported. Local storage is not
-encrypted against access to the same operating-system or browser profile.
-
-See [PLAN.md](PLAN.md) for the Google-only v1 plan. The next milestone is
-Google sign-in followed by private Drive sync. No spray, public wall, or
-sharing is included here.
+Notes stay in the extension side panel, not the page document. The extension
+requests scoped access to its own Google Drive files, not the user's whole
+Drive. It makes no Backwall server or telemetry calls. Page identity is
+origin + path; query strings and fragments are not saved. There is no
+sharing, public wall, paint, or background browsing in this build. Live
+Google consent and cross-profile sync still require your configured client
+and a real test account.
