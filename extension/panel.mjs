@@ -80,33 +80,41 @@ function openShare(n){
   $('share-link').removeAttribute('href');
   $('share-close').textContent='Cancel';
   $('share-submit').hidden=false;
+  $('share-notify').checked=true;
+  $('share-notify').disabled=false;
+  updateShareLabel();
   $('share-email').disabled=false;
   $('share-submit').disabled=false;
   $('share-close').disabled=false;
   shareDialog.showModal();
   $('share-email').focus();
 }
+function updateShareLabel(){
+  $('share-submit').textContent=$('share-notify').checked?'Share and email':'Share without email';
+}
+$('share-notify').addEventListener('change',updateShareLabel);
 $('share-close').addEventListener('click',()=>shareDialog.close());
 shareDialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
 $('share-form').addEventListener('submit',async event=>{
   event.preventDefault();
   if(!sharing||!context?.token||!account||busy)return;
-  const stamp=generation,email=$('share-email').value;
+  const stamp=generation,email=$('share-email').value,notify=$('share-notify').checked;
   busy=true;controls(true);
   const input=$('share-email'),submit=$('share-submit'),close=$('share-close');
-  input.disabled=submit.disabled=close.disabled=true;
+  input.disabled=submit.disabled=close.disabled=$('share-notify').disabled=true;
   $('share-status').textContent='Creating a read-only copy…';
   let success=false;
   try{
     const r=await chrome.runtime.sendMessage({type:'backwall:notes',windowId:session,
-      token:context.token,op:'share',id:sharing,email,revision:driveRevision,accountEpoch:account.epochId});
+      token:context.token,op:'share',id:sharing,email,notify,revision:driveRevision,accountEpoch:account.epochId});
     if(stamp!==generation)return;
     if(!r?.ok)throw new Error(r?.error||'Drive did not confirm sharing.');
     if(!/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/view$/.test(r.shareUrl??''))throw new Error('Drive link could not be confirmed.');
     $('share-link').href=r.shareUrl;
     $('share-copy-url').value=r.shareUrl;
     $('share-result').hidden=false;
-    $('share-status').textContent='Read-only copy shared with '+email+'.';
+    $('share-status').textContent='Read-only copy shared with '+email+'.'+
+      (r.notificationRequested?' Google Drive was asked to email the invitation.':' No email was requested.');
     close.textContent='Done';
     submit.hidden=true;
     success=true;
@@ -114,7 +122,7 @@ $('share-form').addEventListener('submit',async event=>{
     if(stamp===generation)$('share-status').textContent=error.message;
   }finally{
     if(stamp===generation){
-      busy=false;controls(false);input.disabled=success;submit.disabled=success;close.disabled=false;
+      busy=false;controls(false);input.disabled=success;submit.disabled=success;$('share-notify').disabled=success;close.disabled=false;
       if(success){$('share-copy-url').focus();$('share-copy-url').select();}
     }
   }

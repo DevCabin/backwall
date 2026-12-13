@@ -121,7 +121,7 @@ export function createDriveStore(token,request=fetch){
   }
   function revision(file){return file ? file.id+':'+file.version : 'empty';}
   return {
-    async share(pageKey,page,id,email,expected,guard=async()=>{}){
+    async share(pageKey,page,id,email,notify,expected,guard=async()=>{}){
       const recipient=typeof email==='string'?email.trim():'';
       if(recipient.length>254||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipient))
         throw new Error('Enter one Google account email address.');
@@ -134,13 +134,13 @@ export function createDriveStore(token,request=fetch){
       const shareUrl='https://drive.google.com/file/d/'+safeId(copy.id)+'/view';
       try{
         await guard();
-        const result=await (await call(FILES+'/'+safeId(copy.id)+'/permissions?sendNotificationEmail=false&fields=id,type,role',
+        const result=await (await call(FILES+'/'+safeId(copy.id)+'/permissions?sendNotificationEmail='+String(notify===true)+'&fields=id,type,role',
           {method:'POST',...json({type:'user',role:'reader',emailAddress:recipient})})).json();
         if(result.type!=='user'||result.role!=='reader')throw new Error('Unexpected Drive permission response.');
       }catch{
         throw new Error('Drive did not confirm sharing. Check the new Backwall shared note in Drive before retrying.');
       }
-      return {shareUrl};
+      return {shareUrl,notificationRequested:notify===true};
     },
     async list(pageKey){
       const f=await folder(false), file=f?await findPage(f.id,pageKey):null;

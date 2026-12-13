@@ -97,7 +97,7 @@ async function validGrant(windowId,grantToken){
   return grant.identity;
 }
 
-async function handle({op,windowId,token:grantToken,id,text,email,revision,accountEpoch}){
+async function handle({op,windowId,token:grantToken,id,text,email,notify,revision,accountEpoch}){
   const epoch=authEpoch;
   const account=await session(accountKey);
   if(!account||accountEpoch!==account.epochId)throw new Error('Connect Google to see your private notes.');
@@ -119,7 +119,7 @@ async function handle({op,windowId,token:grantToken,id,text,email,revision,accou
     const pageKey=(await pageStorageKey(identity)).split(':').at(-1);
     const store=createDriveStore(access);
     const result=op==='list'?await store.list(pageKey):
-      op==='share'?await store.share(pageKey,identity,id,email,revision,guard):
+      op==='share'?await store.share(pageKey,identity,id,email,notify,revision,guard):
       await store.save(pageKey,{op,id,text},revision,guard);
     await guard();
     return result;

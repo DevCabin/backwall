@@ -40,8 +40,9 @@
     <p id="share-preview"></p>
     <label for="share-email">Recipient’s Google email</label>
     <input id="share-email" type="email" maxlength="254" required>
+    <label class="share-notify"><input id="share-notify" type="checkbox" checked> Email the recipient a Google Drive invitation</label>
     <div class="actions">
-      <button id="share-submit" type="submit">Share read-only copy</button>
+      <button id="share-submit" type="submit">Share and email</button>
       <button id="share-close" type="button" class="secondary">Cancel</button>
     </div>
     <p id="share-status" role="status" aria-live="polite"></p>
@@ -49,7 +50,7 @@
       <label for="share-copy-url">Link to send</label>
       <input id="share-copy-url" type="url" readonly>
       <a id="share-link" target="_blank" rel="noopener noreferrer">Open shared copy in Drive</a>
-      <p>Send the link yourself. To revoke access, open the copy in Drive and remove the recipient under Share.</p>
+      <p>You can also copy the link. To revoke access, open the copy in Drive and remove the recipient under Share.</p>
     </div>
   </form>
 </dialog>

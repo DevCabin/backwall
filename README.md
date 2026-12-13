@@ -33,8 +33,9 @@ and a real test account.
 
 Share creates a separate read-only snapshot in your Google Drive containing the
 selected note and its page address (origin and path only). It never shares the
-private note file or folder. Copy the Drive link and send it yourself; the app
-does not send email. The recipient opens it in Drive using the exact Google
+private note file or folder. By default Share and email asks Google Drive to email the recipient an
+invitation. Uncheck the email option to share without a notification; the
+link remains available either way. The recipient opens it in Drive using the exact Google
 account you selected. Revoke access using Drive's Share menu for the copy.
 Edits or deletion of the original note do not change the shared snapshot.
 In-page reception is not included in this beta.

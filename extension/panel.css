@@ -28,3 +28,4 @@ button.note-link:hover{color:#27241c;text-decoration-thickness:2px}
 #share-dialog h2{margin-top:0}
 #share-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff1bd;border-radius:.35rem;padding:.55rem;max-height:8rem;overflow:auto}
 #share-email,#share-copy-url{width:100%;margin:.3rem 0 .6rem;padding:.45rem;font:inherit}
+.share-notify{display:block;margin:0 0 .65rem;font-size:.9rem}
